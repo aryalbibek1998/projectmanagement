@@ -1,0 +1,104 @@
+{% load static workspace_extras %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}BiSoft Task Manager{% endblock %}</title>
+    <link rel="icon" href="{% static 'images/bisoft-mark.png' %}">
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <button id="btn-sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Hide sidebar" title="Hide / show sidebar">‹</button>
+        <a id="link-brand-home" class="brand" href="{% url 'dashboard' %}">
+            <img src="{% static 'images/bisoft-logo.png' %}" alt="BiSoft">
+        </a>
+        <nav>
+            <a id="nav-dashboard" href="{% url 'dashboard' %}" class="nav-link">Dashboard</a>
+            {% if can_view_user_list %}<a id="nav-users" href="{% url 'users_list' %}" class="nav-link">Users</a>{% endif %}
+            {% if can_create_project %}<a id="nav-project-create" href="{% url 'project_create' %}" class="nav-link">+ New Project</a>{% endif %}
+            <div class="nav-heading">Projects</div>
+            {% for nav_project in nav_projects %}
+                <a id="nav-project-{{ nav_project.id }}" href="{% url 'project_detail' nav_project.id %}" class="nav-link project-link"><span>{{ nav_project.key }}</span>{{ nav_project.name }}</a>
+            {% empty %}
+                <div class="nav-empty">No project assigned</div>
+            {% endfor %}
+        </nav>
+        <details class="profile-menu sidebar-account-menu">
+            <summary>
+                <span class="profile-summary-text">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <small>{% if can_create_project %}Organization Admin{% elif user.is_superuser %}Main Admin{% else %}Project User{% endif %}</small>
+                </span>
+                <span class="profile-avatar">
+                    {% with avatar=user|avatar_url %}
+                        {% if avatar %}<img src="{{ avatar }}" alt="{{ user.get_full_name|default:user.username }}">{% else %}<span>{{ user|initials }}</span>{% endif %}
+                    {% endwith %}
+                </span>
+            </summary>
+            <div class="profile-menu-panel">
+                <div class="profile-menu-head">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <small>{{ user.username }}</small>
+                </div>
+                <a id="account-profile-link" href="{% url 'profile_edit' %}">Profile Details</a>
+                <a id="account-password-link" href="{% url 'password_change' %}">Change Password</a>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button id="account-logout-button" type="submit">Logout</button></form>
+            </div>
+        </details>
+    </aside>
+    <main class="main-content">
+        <details class="notification-menu top-notification-menu">
+            <summary id="nav-notification-bell" class="notification-bell" aria-label="Notifications" title="Notifications">
+                <span class="bell-icon" aria-hidden="true"></span>
+                {% if unread_notifications_count %}<span class="bell-badge">{{ unread_notifications_count }}</span>{% endif %}
+            </summary>
+            <div class="notification-popover">
+                <div class="notification-popover-head">
+                    <strong>Notifications</strong>
+                    {% if unread_notifications_count %}
+                        <form method="post" action="{% url 'notifications' %}">
+                            {% csrf_token %}
+                            <button id="btn-notifications-read-all" type="submit">Read all</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <div class="notification-popover-list">
+                    {% for notification in recent_notifications %}
+                        <form method="post" action="{% url 'notification_read' notification.id %}" class="notification-popover-item {% if not notification.is_read %}is-unread{% endif %}">
+                            {% csrf_token %}
+                            <button id="btn-notification-inline-{{ notification.id }}" type="submit">
+                                <span class="notification-dot" aria-hidden="true"></span>
+                                <span>
+                                    <strong>{{ notification.title }}</strong>
+                                    <small>{{ notification.body|striptags|truncatechars:72 }}</small>
+                                    <em>{{ notification.created_at|date:"M d, H:i" }}</em>
+                                </span>
+                            </button>
+                        </form>
+                    {% empty %}
+                        <div class="notification-empty">No notifications yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </details>
+        {% if messages %}
+            <div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>
+        {% endif %}
+        <div class="breadcrumb-bar">
+            <button id="btn-back" class="back-link" type="button" aria-label="Go back" title="Back" onclick="history.length > 1 ? history.back() : window.location.href='{% url 'dashboard' %}'">‹</button>
+            <nav class="breadcrumbs" aria-label="Breadcrumb">
+                <a href="{% url 'dashboard' %}">Dashboard</a>
+                {% block breadcrumbs %}{% endblock %}
+            </nav>
+        </div>
+        {% block content %}{% endblock %}
+        <footer class="app-footer">&copy; 2026 <strong>BiSoft</strong>. All rights reserved.</footer>
+    </main>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

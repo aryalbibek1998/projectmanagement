@@ -1,0 +1,87 @@
+{% extends 'base.html' %}{% load static workspace_extras %}
+{% block title %}{{ plan.name }} Board | BiSoft{% endblock %}
+{% block breadcrumbs %}<span>/</span><a href="{% url 'project_detail' project.id %}">{{ project.name }}</a><span>/</span><span>{{ plan.name }} Board</span>{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="eyebrow">{{ project.key }} · PLAN {{ plan.sequence }}</p>
+        <h1>{{ plan.name }} Board {% if plan.is_closed %}<span class="badge status-done">Complete</span>{% endif %}</h1>
+        <p>{{ plan.goal|default:'Drag and drop tasks between board columns.' }}</p>
+    </div>
+    <div class="header-actions">
+        <a id="btn-plan-report" class="btn btn-secondary" href="{% url 'plan_report' project.id plan.id %}">Plan Report</a>
+        {% if can_admin %}<a id="btn-transfer-plan" class="btn btn-secondary" href="{% url 'plan_transfer' project.id plan.id %}">Transfer Plan</a>{% endif %}
+        <a id="btn-task-log" class="btn btn-secondary" href="{% url 'task_log' project.id %}">Task Log</a>
+        {% if can_admin %}<a id="btn-board-statuses" class="btn btn-secondary" href="{% url 'project_statuses' project.id %}">Board Statuses</a>{% endif %}
+        {% if can_edit %}<a id="btn-new-task" class="btn btn-primary" href="{% url 'task_create' project.id %}?plan={{ plan.id }}">New Task</a>{% endif %}
+    </div>
+</div>
+<form method="get" class="board-filter-bar">
+    <div class="filter-field"><label for="assignee-filter">Assignee</label><select id="assignee-filter" name="assignee"><option value="">All assignees</option><option value="unassigned" {% if current_assignee == 'unassigned' %}selected{% endif %}>Unassigned</option>{% for assignee in assignees %}<option value="{{ assignee.id }}" {% if current_assignee == assignee.id|stringformat:'s' %}selected{% endif %}>{{ assignee.get_full_name|default:assignee.username }}</option>{% endfor %}</select></div>
+    <div class="filter-field filter-field-wide"><label for="task-search">Search task text</label><input id="task-search" type="search" name="q" value="{{ search_query }}" placeholder="Search title, description, or assignee"></div>
+    <div class="filter-actions"><button id="btn-board-filter" class="btn btn-primary" type="submit">Filter</button><a id="btn-board-filter-clear" class="btn btn-secondary" href="{% url 'board' project.id plan.id %}">Clear</a></div>
+</form>
+<div id="kanban-board" data-move-url="{% url 'task_move_api' project.id %}" data-plan-id="{{ plan.id }}" data-can-move="{{ can_move_any_displayed|yesno:'true,false' }}">
+    {% for task_type, columns in grouped.items %}
+        <section class="board-section">
+            <div class="section-title"><h2>{{ type_labels|get_item:task_type|default:task_type }} Tasks</h2><span>{% if task_type == 'ADDITIONAL' %}Unplanned or extra work completed during this plan{% else %}Work committed for this plan{% endif %}</span></div>
+            <div class="kanban-grid">
+                {% for status, tasks in columns.items %}
+                    <div class="kanban-column" data-status="{{ status }}" data-task-type="{{ task_type }}">
+                        <div class="column-header"><strong>{{ status_labels|get_item:status }}</strong><span class="column-actions">{% if can_edit and forloop.first %}<a class="icon-add" title="Add task" href="{% url 'task_create' project.id %}?plan={{ plan.id }}&task_type={{ task_type }}&status={{ status }}">+</a>{% endif %}<span class="task-count">{{ tasks|length }}</span></span></div>
+                        <div class="task-column-body">
+                            {% for task in tasks %}
+                                <article class="task-card" draggable="{% if can_edit or task.assignee_id == user.id or task.qa_assignee_id == user.id %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" data-task-type="{{ task.task_type }}">
+                                    <div class="task-card-head">
+                                        <button class="task-title task-card-button" type="button">{{ task.title }}</button>
+                                        <span class="assignee-avatar" title="Assignee: {% if task.assignee %}{{ task.assignee.get_full_name|default:task.assignee.username }}{% else %}Unassigned{% endif %}">{% with avatar=task.assignee|avatar_url %}{% if avatar %}<img src="{{ avatar }}" alt="{{ task.assignee.get_full_name|default:task.assignee.username }}">{% else %}<span>{{ task.assignee|initials }}</span>{% endif %}{% endwith %}</span>
+                                    </div>
+                                    <p>{{ task.description|truncatechars:90 }}</p>
+                                    <div class="task-meta"><span class="badge priority-{{ task.priority|lower }}">{{ task.get_priority_display }}</span><span>A: {{ task.assignee.username|default:'Unassigned' }}</span></div>
+                                    <div class="task-meta qa-meta"><span>QA: {{ task.qa_assignee.username|default:'Unassigned' }}</span></div>
+                                    <div class="task-time"><span>Est. {{ task.estimate_hours }}h</span><span>Actual {{ task.actual_hours }}h</span></div>
+                                    {% if task.subtasks.count %}<div class="subtask-count">{{ task.subtasks.count }} subtasks</div>{% endif %}
+                                    <div class="task-full-detail-data" hidden>
+                                        <div class="task-modal-header">
+                                            <div>
+                                                <p class="eyebrow">{{ project.key }}-{{ task.id }} · {{ task.get_task_type_display }}</p>
+                                                <h2>{{ task.title }}</h2>
+                                                <p>{{ task.plan.name|default:'Task Log' }} · {{ task.get_status_display }}</p>
+                                            </div>
+                                            <div class="task-modal-top-actions">
+                                                {% if can_edit or task.assignee_id == user.id or task.qa_assignee_id == user.id %}<a class="btn btn-primary" href="{% url 'task_edit' project.id task.id %}">Edit Task</a>{% endif %}
+                                                {% if can_edit %}<a class="btn btn-secondary" href="{% url 'task_create' project.id %}?parent={{ task.id }}{% if task.plan %}&plan={{ task.plan.id }}{% endif %}">+ Subtask</a><a class="btn btn-secondary" href="{% url 'task_transfer' project.id task.id %}">Transfer</a>{% endif %}
+                                            </div>
+                                        </div>
+                                        <div class="task-layout task-modal-layout">
+                                            <div>
+                                                <section class="panel task-description"><div class="panel-header"><h2>Description</h2><span class="badge priority-{{ task.priority|lower }}">{{ task.get_priority_display }}</span></div><div class="rich-text-content">{{ task.description|default:'No description added.'|rich_text }}</div></section>
+                                                <section class="panel"><div class="panel-header"><h2>Subtasks</h2>{% if can_edit %}<a class="icon-add" title="Add subtask" href="{% url 'task_create' project.id %}?parent={{ task.id }}{% if task.plan %}&plan={{ task.plan.id }}{% endif %}">+</a>{% endif %}</div>{% for subtask in task.subtasks.all %}<div class="subtask-row"><a href="{% url 'task_detail' project.id subtask.id %}">{{ subtask.title }}</a><span class="badge status-{{ subtask.status|lower }}">{{ subtask.get_status_display }}</span></div>{% empty %}<div class="empty-state">No subtasks.</div>{% endfor %}</section>
+                                                <section class="panel"><div class="panel-header"><h2>Comments</h2></div><div class="comments">{% for comment in task.comments.all %}<div class="comment"><div class="avatar">{{ comment.author.username|slice:':1'|upper }}</div><div><strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong><small>{{ comment.created_at|timesince }} ago</small><div class="rich-text-content">{{ comment.body|rich_text }}</div></div></div>{% empty %}<div class="empty-state">No comments yet.</div>{% endfor %}</div><form method="post" action="{% url 'task_detail' project.id task.id %}" class="stack-form comment-form">{% csrf_token %}<p><label for="modal-comment-{{ task.id }}">Body:</label><textarea id="modal-comment-{{ task.id }}" name="body" rows="3" placeholder="Write a comment..." data-rich-text="true"></textarea></p><button class="btn btn-primary" type="submit">Add Comment</button></form></section>
+                                            </div>
+                                            <aside>
+                                                <section class="panel detail-panel"><h2>Task Details</h2><dl><dt>Status</dt><dd>{{ task.get_status_display }}</dd><dt>Plan</dt><dd>{{ task.plan.name|default:'Task Log' }}</dd><dt>Assignee</dt><dd>{{ task.assignee.username|default:'Unassigned' }}</dd><dt>QA Assignee</dt><dd>{{ task.qa_assignee.username|default:'Unassigned' }}</dd><dt>Estimated time</dt><dd>{{ task.estimated_minutes }} min ({{ task.estimate_hours }} h)</dd><dt>Assignee spent</dt><dd>{{ task.assignee_actual_minutes }} min ({{ task.assignee_actual_hours }} h)</dd><dt>QA spent</dt><dd>{{ task.qa_actual_minutes }} min ({{ task.qa_actual_hours }} h)</dd><dt>Total actual</dt><dd>{{ task.actual_minutes }} min ({{ task.actual_hours }} h)</dd><dt>Due date</dt><dd>{{ task.due_date|default:'Not set' }}</dd><dt>Created by</dt><dd>{{ task.created_by.username }}</dd><dt>Created</dt><dd>{{ task.created_at|date:'M d, Y H:i' }}</dd><dt>Updated</dt><dd>{{ task.updated_at|date:'M d, Y H:i' }}</dd>{% if task.parent %}<dt>Parent</dt><dd><a href="{% url 'task_detail' project.id task.parent.id %}">{{ task.parent.title }}</a></dd>{% endif %}</dl>{% if can_admin %}<form method="post" action="{% url 'task_delete' project.id task.id %}" onsubmit="return confirm('Delete this task and its subtasks?')">{% csrf_token %}<button class="btn btn-danger btn-block">Delete Task</button></form>{% endif %}</section>
+                                                <section class="panel"><h2>History</h2>{% for event in task.board_history_events %}<div class="history-item"><strong>{{ event.actor.username|default:'System' }}</strong> {{ event.label }}<small>{{ event.created_at|date:'M d, Y H:i' }}</small>{% if event.detail %}<div class="rich-text-content">{{ event.detail|rich_text }}</div>{% endif %}</div>{% empty %}<p>No history.</p>{% endfor %}</section>
+                                            </aside>
+                                        </div>
+                                    </div>
+                                </article>
+                            {% empty %}
+                                <div class="empty-column">No matching tasks</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+</div>
+<div class="task-modal" id="task-modal" hidden>
+    <div class="task-modal-backdrop" data-close-task-modal></div>
+    <section class="task-modal-panel task-modal-panel-large" role="dialog" aria-modal="true" aria-label="Task details">
+        <button id="btn-task-modal-close" class="task-modal-close" type="button" data-close-task-modal aria-label="Close">×</button>
+        <div id="task-modal-full-detail"></div>
+    </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/board.js' %}"></script>{% endblock %}

@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register Organization | BiSoft Task Manager</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-body">
+<div class="login-card organization-card">
+    <img class="login-logo" src="{% static 'images/bisoft-logo.png' %}" alt="BiSoft">
+    <h1>Organization Setup</h1>
+    <p>Create one organization workspace. The username below becomes its organization superadmin.</p>
+    {% if form.non_field_errors %}<div class="message error">{{ form.non_field_errors|striptags }}</div>{% endif %}
+    <form method="post" class="stack-form">
+        {% csrf_token %}
+        <label for="{{ form.organization_name.id_for_label }}">Organization Name</label>
+        {{ form.organization_name }}
+        {% for error in form.organization_name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+        <button id="btn-organization-register-submit" class="btn btn-primary btn-block" type="submit">Register Organization</button>
+        <a id="link-back-login" class="btn btn-secondary btn-block" href="{% url 'login' %}">Back to Login</a>
+    </form>
+    <p class="login-copyright">&copy; 2026 <strong>BiSoft</strong>. All rights reserved.</p>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

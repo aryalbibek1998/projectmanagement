@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title }} | BiSoft{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="eyebrow">BISOFT ACCOUNT</p>
+        <h1>{{ title }}</h1>
+        <p>Update your name, email and profile picture. Username cannot be changed.</p>
+    </div>
+</div>
+<section class="panel form-panel">
+    <form method="post" enctype="multipart/form-data" class="stack-form member-login-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="readonly-field">
+            <span>Username</span>
+            <strong>{{ user.username }}</strong>
+        </div>
+        {% if profile.profile_picture %}
+            <div class="profile-preview"><img src="{{ profile.profile_picture.url }}" alt="{{ user.get_full_name|default:user.username }}"></div>
+        {% endif %}
+        <div class="form-grid member-form-grid">
+            {% for field in form %}
+                <div class="field {% if field.name == 'email' or field.name == 'profile_picture' %}field-wide{% endif %} {% if field.errors %}field-invalid{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="form-actions"><a class="btn btn-secondary" href="{% url 'password_change' %}">Change Password</a><button class="btn btn-primary" type="submit">Save Profile</button></div>
+    </form>
+</section>
+<script src="{% static 'js/member-form.js' %}"></script>
+{% endblock %}

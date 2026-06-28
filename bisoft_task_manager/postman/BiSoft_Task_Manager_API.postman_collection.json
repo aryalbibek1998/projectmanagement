@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "BiSoft Task Manager API",
+    "description": "JWT API collection for BiSoft Task Manager. Run Login first; it saves the access token into the collection variable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:8000"},
+    {"key": "access_token", "value": ""},
+    {"key": "project_id", "value": "1"},
+    {"key": "plan_id", "value": "1"},
+    {"key": "task_id", "value": "1"},
+    {"key": "notification_id", "value": "1"}
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login - JWT",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"username\": \"superadmin\",\n  \"password\": \"ChangeMe123!\"\n}"},
+            "url": {"raw": "{{base_url}}/api/auth/login/", "host": ["{{base_url}}"], "path": ["api", "auth", "login", ""]}
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.access) {",
+                  "  pm.collectionVariables.set('access_token', json.data.access);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/dashboard/", "host": ["{{base_url}}"], "path": ["api", "dashboard", ""]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "Project List",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/", "host": ["{{base_url}}"], "path": ["api", "projects", ""]}
+          }
+        },
+        {
+          "name": "Project Detail",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", ""]}
+          }
+        },
+        {
+          "name": "Project Activity",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/activity/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "activity", ""]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Board",
+      "item": [
+        {
+          "name": "Plan Board",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/plans/{{plan_id}}/board/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "plans", "{{plan_id}}", "board", ""]}
+          }
+        },
+        {
+          "name": "Move Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{access_token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"task_id\": {{task_id}},\n  \"plan_id\": {{plan_id}},\n  \"status\": \"TODO\",\n  \"order\": 0\n}"},
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/move/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", "move", ""]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Notification List",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/notifications/", "host": ["{{base_url}}"], "path": ["api", "notifications", ""]}
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/notifications/{{notification_id}}/read/", "host": ["{{base_url}}"], "path": ["api", "notifications", "{{notification_id}}", "read", ""]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Task List",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", ""]}
+          }
+        },
+        {
+          "name": "Task Detail",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{access_token}}"}],
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/{{task_id}}/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", "{{task_id}}", ""]}
+          }
+        },
+        {
+          "name": "Create Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{access_token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"title\": \"API task\",\n  \"description\": \"<p>Created from Postman</p>\",\n  \"task_type\": \"STANDARD\",\n  \"priority\": \"MEDIUM\",\n  \"plan\": {{plan_id}},\n  \"status\": \"TODO\",\n  \"parent\": null,\n  \"assignee\": null,\n  \"qa_assignee\": null,\n  \"estimated_minutes\": 60,\n  \"assignee_actual_minutes\": 0,\n  \"qa_actual_minutes\": 0,\n  \"due_date\": null\n}"},
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/create/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", "create", ""]}
+          }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{access_token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"title\": \"API task updated\",\n  \"description\": \"<p>Updated from Postman</p>\",\n  \"task_type\": \"STANDARD\",\n  \"priority\": \"HIGH\",\n  \"plan\": {{plan_id}},\n  \"status\": \"TODO\",\n  \"parent\": null,\n  \"assignee\": null,\n  \"qa_assignee\": null,\n  \"estimated_minutes\": 90,\n  \"assignee_actual_minutes\": 15,\n  \"qa_actual_minutes\": 10,\n  \"due_date\": null\n}"},
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/{{task_id}}/update/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", "{{task_id}}", "update", ""]}
+          }
+        },
+        {
+          "name": "Add Task Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{access_token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"body\": \"<p>Comment from <strong>Postman</strong></p>\"\n}"},
+            "url": {"raw": "{{base_url}}/api/projects/{{project_id}}/tasks/{{task_id}}/comments/", "host": ["{{base_url}}"], "path": ["api", "projects", "{{project_id}}", "tasks", "{{task_id}}", "comments", ""]}
+          }
+        }
+      ]
+    }
+  ]
+}

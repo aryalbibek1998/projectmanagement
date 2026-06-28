@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load workspace_extras %}
+
+{% block title %}Notifications · BiSoft{% endblock %}
+
+{% block breadcrumbs %}
+    <span>/</span><span>Notifications</span>
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <div class="eyebrow">BISOFT ACCOUNT</div>
+        <h1>Notifications</h1>
+        <p>Task assignments, QA assignments, comments and status changes.</p>
+    </div>
+    {% if notifications %}
+        <form method="post">
+            {% csrf_token %}
+            <button id="btn-notifications-mark-all-read" class="btn secondary" type="submit">Mark All Read</button>
+        </form>
+    {% endif %}
+</section>
+
+<section class="panel notification-panel">
+    {% for notification in notifications %}
+        <article class="notification-item {% if not notification.is_read %}is-unread{% endif %}">
+            <div class="notification-dot" aria-hidden="true"></div>
+            <div class="notification-copy">
+                <div class="notification-title-row">
+                    <strong>{{ notification.title }}</strong>
+                    <span>{{ notification.created_at|date:"M d, Y H:i" }}</span>
+                </div>
+                <p>{{ notification.body|rich_text }}</p>
+                <small>
+                    {{ notification.project.key }}
+                    {% if notification.actor %} · by {{ notification.actor.get_full_name|default:notification.actor.username }}{% endif %}
+                </small>
+            </div>
+            <form method="post" action="{% url 'notification_read' notification.id %}">
+                {% csrf_token %}
+                <button id="btn-notification-open-{{ notification.id }}" class="btn secondary" type="submit">
+                    {% if notification.task_id %}Open Task{% else %}Mark Read{% endif %}
+                </button>
+            </form>
+        </article>
+    {% empty %}
+        <div class="empty-state">No notifications yet.</div>
+    {% endfor %}
+</section>
+{% endblock %}

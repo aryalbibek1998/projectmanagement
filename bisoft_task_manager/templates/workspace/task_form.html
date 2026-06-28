@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} | BiSoft{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">{{ project.key }}</p><h1>{{ title }}</h1><p>Create standard or additional work, set estimates and assign a member.</p></div></div>
+<section class="panel form-panel"><form method="post" class="stack-form">{% csrf_token %}{{ form.non_field_errors }}<div class="form-grid">{% for field in form %}<div class="field {% if field.name == 'description' %}field-wide{% endif %} {% if field.name == 'assignee_actual_minutes' or field.name == 'qa_actual_minutes' %}actual-time-field{% endif %} {% if field.field.disabled %}field-disabled{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}</div><div class="form-actions"><a class="btn btn-secondary" href="{% if task %}{% url 'task_detail' project.id task.id %}{% else %}{% url 'project_detail' project.id %}{% endif %}">Cancel</a><button class="btn btn-primary" type="submit">Save Task</button></div></form></section>
+{% endblock %}

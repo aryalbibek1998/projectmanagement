@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% load workspace_extras %}
+{% block title %}{{ plan.name }} Report | BiSoft{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div><p class="eyebrow">{{ project.key }} · PLAN {{ plan.sequence }}</p><h1>{{ plan.name }} Report {% if plan.is_closed %}<span class="badge status-done">Complete</span>{% endif %}</h1><p>{{ plan.goal|default:'Overall plan summary, member comments and leave report.' }}</p></div>
+    <div class="header-actions"><a class="btn btn-secondary" href="{% url 'board' project.id plan.id %}">Board</a>{% if can_admin and not plan.is_closed %}<form method="post" action="{% url 'plan_complete' project.id plan.id %}" onsubmit="return confirm('Mark this plan complete?')">{% csrf_token %}<button class="btn btn-primary" type="submit">Complete Plan</button></form>{% endif %}</div>
+</div>
+<div class="stat-grid">
+    <div class="stat-card"><span>Total Tasks</span><strong>{{ totals.total_tasks|default:0 }}</strong></div>
+    <div class="stat-card"><span>Done</span><strong>{{ totals.done_tasks|default:0 }}</strong></div>
+    <div class="stat-card"><span>Assignee Hours</span><strong>{{ assignee_hours }} h</strong></div>
+    <div class="stat-card"><span>QA Hours</span><strong>{{ qa_hours }} h</strong></div>
+    <div class="stat-card"><span>Leave Days</span><strong>{{ total_leave_days }}</strong></div>
+</div>
+<div class="two-column">
+    <section class="panel"><div class="panel-header"><h2>Member Plan Report</h2><span class="badge">Total {{ total_hours }} h</span></div><div class="table-wrap"><table><thead><tr><th>Member</th><th>Role</th><th>Assigned</th><th>QA</th><th>Assignee Hours</th><th>QA Hours</th><th>Total Hours</th><th>Leave Days</th></tr></thead><tbody>{% for row in member_rows %}<tr><td>{{ row.user.get_full_name|default:row.user.username }}</td><td>{{ row.role }}</td><td>{{ row.assigned_count }}</td><td>{{ row.qa_count }}</td><td>{{ row.assignee_hours }} h</td><td>{{ row.qa_hours }} h</td><td>{{ row.total_hours }} h</td><td>{{ row.leave_days }}</td></tr>{% empty %}<tr><td colspan="8">No members in this project.</td></tr>{% endfor %}</tbody></table></div></section>
+    <section class="panel"><div class="panel-header"><h2>Your Plan Comment</h2></div><form method="post" class="stack-form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Save Plan Comment</button></form></section>
+</div>
+<section class="panel"><div class="panel-header"><h2>Overall Plan Comments</h2></div><div class="report-comments">{% for row in member_rows %}<article class="report-comment"><div class="avatar">{{ row.user.username|slice:':1'|upper }}</div><div><strong>{{ row.user.get_full_name|default:row.user.username }}</strong><small>Leave {{ row.leave_days }} days · {{ row.total_hours }} h spent{% if row.report %} · Updated {{ row.report.updated_at|date:'M d, Y H:i' }}{% endif %}</small><h3>Comment</h3><div class="rich-text-content">{{ row.report.comment|default:'No comment.'|rich_text }}</div><h3>Recommendation</h3><div class="rich-text-content">{{ row.report.recommendation|default:'No recommendation.'|rich_text }}</div><h3>Conclusion</h3><div class="rich-text-content">{{ row.report.conclusion|default:'No conclusion.'|rich_text }}</div></div></article>{% empty %}<div class="empty-state">No plan report comments yet.</div>{% endfor %}</div></section>
+{% endblock %}

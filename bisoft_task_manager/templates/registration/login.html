@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login | BiSoft Task Manager</title>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="login-body">
+<div class="login-card">
+    <img class="login-logo" src="{% static 'images/bisoft-logo.png' %}" alt="BiSoft">
+    <h1>Office Task Manager</h1>
+    <p>Sign in to access your projects, plans and tasks.</p>
+    {% if form.errors %}<div class="message error">Invalid username or password.</div>{% endif %}
+    <form method="post" class="stack-form">
+        {% csrf_token %}
+        <label>Username</label>{{ form.username }}
+        <label>Password</label>{{ form.password }}
+        <label class="remember-row">{{ form.remember_me }} <span>Remember me</span></label>
+        <button id="btn-login-submit" class="btn btn-primary btn-block" type="submit">Sign In</button>
+    </form>
+    <div class="organization-login-option">
+        <span>New organization?</span>
+        <a id="link-organization-register" href="{% url 'organization_register' %}">Register Organization</a>
+    </div>
+    <p class="login-copyright">&copy; 2026 <strong>BiSoft</strong>. All rights reserved.</p>
+</div>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load workspace_extras %}
+
+{% block title %}Users | BiSoft{% endblock %}
+
+{% block breadcrumbs %}
+    <span>/</span><span>Users</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="eyebrow">ADMIN AREA</p>
+        <h1>Users</h1>
+        <p>All project users visible to your admin role.</p>
+    </div>
+    <span class="badge">{{ user_total }} users</span>
+</div>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>User List</h2>
+        <a id="btn-users-back-dashboard" class="btn btn-secondary btn-small" href="{% url 'dashboard' %}">Dashboard</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>User</th><th>Email</th><th>Projects / Roles</th><th>Profile</th><th>Password</th></tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                    <tr>
+                        <td>
+                            <div class="user-cell">
+                                <span class="assignee-avatar">
+                                    {% with avatar=account|avatar_url %}
+                                        {% if avatar %}<img src="{{ avatar }}" alt="{{ account.get_full_name|default:account.username }}">{% else %}<span>{{ account|initials }}</span>{% endif %}
+                                    {% endwith %}
+                                </span>
+                                <div><strong>{{ account.get_full_name|default:account.username }}</strong><small>{{ account.username }}</small></div>
+                            </div>
+                        </td>
+                        <td>{{ account.email|default:'No email' }}</td>
+                        <td>{% for membership in account.project_memberships.all %}<span class="badge">{{ membership.project.key }} · {{ membership.get_role_display }}</span> {% empty %}<span class="table-note">No project role</span>{% endfor %}</td>
+                        <td>{% if account.id == user.id %}<a href="{% url 'profile_edit' %}">Edit profile</a>{% else %}<span class="table-note">Own profile only</span>{% endif %}</td>
+                        <td>{% if account.id != user.id %}<a class="btn btn-secondary btn-small" href="{% url 'user_password_reset' account.id %}">Reset Password</a>{% else %}<a class="btn btn-secondary btn-small" href="{% url 'password_change' %}">Change Password</a>{% endif %}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">No users available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

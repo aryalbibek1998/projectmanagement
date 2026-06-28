@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load workspace_extras %}
+{% block title %}Dashboard | BiSoft{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">WORKSPACE</p><h1>Dashboard</h1><p>Projects, active plans and work assigned to you.</p></div>{% if can_create_project %}<a class="btn btn-primary" href="{% url 'project_create' %}">Create Project</a>{% endif %}</div>
+<section class="panel dashboard-chart"><div class="panel-header"><h2>Task Status Overview</h2><span class="badge">{{ dashboard_total|default:0 }} tasks</span></div><div class="status-bars">
+    {% for row in dashboard_status_rows %}<div><span>{{ row.label }}</span><strong>{{ row.count|default:0 }}</strong><i style="--bar:{% widthratio row.count|default:0 dashboard_total|default:1 100 %}%"></i></div>{% endfor %}
+</div></section>
+<section class="panel project-preview-panel">
+<div class="panel-header"><h2>Projects</h2><div class="header-actions"><span class="badge">Showing {{ projects|length }} of {{ project_total }}</span>{% if project_total > 2 %}<a id="btn-show-all-projects" class="btn btn-secondary btn-small" href="{% url 'projects_list' %}">Show More</a>{% endif %}</div></div>
+<div class="project-grid">
+{% for project in projects %}
+<a class="project-card" href="{% url 'project_detail' project.id %}">
+    <div class="project-key">{{ project.key }}</div><h2>{{ project.name }}</h2><p>{{ project.description|default:'No description added.'|truncatechars:110 }}</p>
+    <div class="card-stats"><span><strong>{{ project.task_count }}</strong> tasks</span><span><strong>{{ project.done_count }}</strong> done</span></div>
+    <div class="mini-status"><span title="Task Log">{{ project.log_count }}</span>{% for status in project.status_summary %}<span title="{{ status.label }}">{{ status.count }}</span>{% endfor %}</div>
+</a>
+{% empty %}<div class="empty-state">No project has been assigned to your login.</div>{% endfor %}
+</div>
+</section>
+<section class="panel"><div class="panel-header"><h2>My Active Tasks</h2></div>
+<div class="table-wrap"><table><thead><tr><th>Task</th><th>Project</th><th>Plan</th><th>Role</th><th>Status</th><th>Estimate</th></tr></thead><tbody>
+{% for task in assigned_tasks %}<tr><td><a href="{% url 'task_detail' task.project_id task.id %}">{{ task.title }}</a></td><td>{{ task.project.key }}</td><td>{{ task.plan.name|default:'Task Log' }}</td><td>{% if task.assignee_id == user.id %}Assignee{% endif %}{% if task.assignee_id == user.id and task.qa_assignee_id == user.id %} / {% endif %}{% if task.qa_assignee_id == user.id %}QA{% endif %}</td><td><span class="badge status-{{ task.status|lower }}">{{ task.get_status_display }}</span></td><td>{{ task.estimate_hours }} h</td></tr>
+{% empty %}<tr><td colspan="6">No active tasks assigned to you.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% if dashboard_users %}
+<section class="panel"><div class="panel-header"><h2>Users</h2><div class="header-actions"><span class="badge">Showing {{ dashboard_users|length }} of {{ dashboard_user_total }}</span>{% if dashboard_user_total > 5 %}<a id="btn-show-all-users" class="btn btn-secondary btn-small" href="{% url 'users_list' %}">Show All</a>{% endif %}</div></div>
+<div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Projects / Roles</th><th>Profile</th><th>Password</th></tr></thead><tbody>
+{% for account in dashboard_users %}<tr><td><div class="user-cell"><span class="assignee-avatar">{% with avatar=account|avatar_url %}{% if avatar %}<img src="{{ avatar }}" alt="{{ account.get_full_name|default:account.username }}">{% else %}<span>{{ account|initials }}</span>{% endif %}{% endwith %}</span><div><strong>{{ account.get_full_name|default:account.username }}</strong><small>{{ account.username }}</small></div></div></td><td>{{ account.email|default:'No email' }}</td><td>{% for membership in account.project_memberships.all %}<span class="badge">{{ membership.project.key }} · {{ membership.get_role_display }}</span> {% empty %}<span class="table-note">No project role</span>{% endfor %}</td><td>{% if account.id == user.id %}<a href="{% url 'profile_edit' %}">Edit profile</a>{% else %}<span class="table-note">Own profile only</span>{% endif %}</td><td>{% if account.id != user.id %}<a class="btn btn-secondary btn-small" href="{% url 'user_password_reset' account.id %}">Reset Password</a>{% else %}<a class="btn btn-secondary btn-small" href="{% url 'password_change' %}">Change Password</a>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Task Log | {{ project.name }}{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">{{ project.key }}</p><h1>Task Log</h1><p>Prepare tasks here, then pull them into Plan 1, Plan 2 or another plan.</p></div><div class="header-actions"><a class="btn btn-secondary" href="{% url 'project_detail' project.id %}">Project</a>{% if can_edit %}<a class="btn btn-primary" href="{% url 'task_create' project.id %}">Add Task</a>{% endif %}</div></div>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Task</th><th>Type</th><th>Priority</th><th>Assignee</th><th>Estimate</th><th>Subtasks</th>{% if can_edit %}<th>Pull to Plan</th>{% endif %}</tr></thead><tbody>
+{% for task in tasks %}<tr><td><a href="{% url 'task_detail' project.id task.id %}"><strong>{{ task.title }}</strong></a><small class="table-note">{{ task.description|truncatechars:90 }}</small></td><td><span class="badge">{{ task.get_task_type_display }}</span></td><td><span class="badge priority-{{ task.priority|lower }}">{{ task.get_priority_display }}</span></td><td>{{ task.assignee.username|default:'Unassigned' }}</td><td>{{ task.estimate_hours }} h</td><td>{{ task.subtasks.count }}</td>{% if can_edit %}<td>{% if plans %}<form class="inline-form" method="post" action="{% url 'task_pull' project.id task.id %}">{% csrf_token %}<select name="plan_id" required>{% for plan in plans %}<option value="{{ plan.id }}">{{ plan.name }}</option>{% endfor %}</select><button class="btn btn-small btn-primary">Pull</button></form>{% else %}<a href="{% url 'plan_create' project.id %}">Create a plan first</a>{% endif %}</td>{% endif %}</tr>
+{% empty %}<tr><td colspan="7">Task Log is empty.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

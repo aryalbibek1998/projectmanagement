@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Projects | BiSoft{% endblock %}
+
+{% block breadcrumbs %}
+    <span>/</span><span>Projects</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <p class="eyebrow">WORKSPACE</p>
+        <h1>Projects</h1>
+        <p>All projects available to your login.</p>
+    </div>
+    <div class="header-actions">
+        <span class="badge">{{ project_total }} projects</span>
+        {% if can_create_project %}<a class="btn btn-primary" href="{% url 'project_create' %}">Create Project</a>{% endif %}
+    </div>
+</div>
+
+<div class="project-grid">
+    {% for project in projects %}
+        <a class="project-card" href="{% url 'project_detail' project.id %}">
+            <div class="project-key">{{ project.key }}</div>
+            <h2>{{ project.name }}</h2>
+            <p>{{ project.description|default:'No description added.'|truncatechars:110 }}</p>
+            <div class="card-stats"><span><strong>{{ project.task_count }}</strong> tasks</span><span><strong>{{ project.done_count }}</strong> done</span></div>
+            <div class="mini-status"><span title="Task Log">{{ project.log_count }}</span>{% for status in project.status_summary %}<span title="{{ status.label }}">{{ status.count }}</span>{% endfor %}</div>
+        </a>
+    {% empty %}
+        <div class="empty-state">No project has been assigned to your login.</div>
+    {% endfor %}
+</div>
+{% endblock %}
